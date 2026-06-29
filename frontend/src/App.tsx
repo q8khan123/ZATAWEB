@@ -10,6 +10,10 @@ import { StopLossZones } from "./components/StopLossZones";
 import { PremiumVelocity } from "./components/PremiumVelocity";
 import { AlertsFeed } from "./components/AlertsFeed";
 import { Toasts } from "./components/Toasts";
+import { SqueezeSimulator } from "./components/SqueezeSimulator";
+import { OIDistribution } from "./components/OIDistribution";
+import { IVGauges } from "./components/IVGauges";
+import { SqueezeAlarm } from "./components/SqueezeAlarm";
 
 export default function App() {
   useLiveData();
@@ -43,6 +47,7 @@ export default function App() {
     <div className="min-h-full flex flex-col">
       <Header />
       <Toasts />
+      <SqueezeAlarm />
 
       <main className="flex-1 px-3 sm:px-5 pb-6">
         <div className="grid grid-cols-12 gap-4">
@@ -62,9 +67,12 @@ export default function App() {
             <div className="h-[420px]">
               <Heatmap symbol={symbol} />
             </div>
+            <OIDistribution symbol={symbol} />
+            <IVGauges symbol={symbol} />
             <div className="h-[280px]">
               <WriterPanel symbol={symbol} />
             </div>
+            <SqueezeSimulator symbol={symbol} />
             <div className="h-[280px]">
               <AlertsFeed />
             </div>
