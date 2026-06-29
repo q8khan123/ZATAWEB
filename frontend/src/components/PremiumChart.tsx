@@ -65,6 +65,9 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
 
   const [callBands, setCallBands] = useState<PremiumBand[]>([]);
   const [putBands, setPutBands] = useState<PremiumBand[]>([]);
+  const [callLtpY, setCallLtpY] = useState<number | null>(null);
+  const [putLtpY, setPutLtpY] = useState<number | null>(null);
+  const [barSecsLeft, setBarSecsLeft] = useState(0);
 
   const updateCallBandsRef = useRef<() => void>(() => {});
   const updatePutBandsRef = useRef<() => void>(() => {});
@@ -135,6 +138,19 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
     updateCallBandsRef.current = updateCallBands;
     updatePutBandsRef.current = updatePutBands;
   });
+
+  // Bar close countdown ticker
+  useEffect(() => {
+    const TF_SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400 };
+    const tfSec = TF_SEC[timeframe] ?? 60;
+    const tick = () => {
+      const now = Math.floor(Date.now() / 1000);
+      setBarSecsLeft(tfSec - (now % tfSec));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [timeframe]);
 
   // Initialize Call & Put Charts
   useEffect(() => {
@@ -417,6 +433,16 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
 
       updateCallBands();
       updatePutBands();
+
+      // Update LTP Y coords for price badges
+      if (callLtpRef.current > 0 && callSeriesRef.current) {
+        const y = callSeriesRef.current.priceToCoordinate(callLtpRef.current);
+        setCallLtpY(y !== null ? y : null);
+      }
+      if (putLtpRef.current > 0 && putSeriesRef.current) {
+        const y = putSeriesRef.current.priceToCoordinate(putLtpRef.current);
+        setPutLtpY(y !== null ? y : null);
+      }
     });
 
     return unsub;
@@ -541,6 +567,25 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
                 </div>
               );
             })}
+            {/* Call LTP price + bar countdown badge */}
+            {callLtpRef.current > 0 && callLtpY !== null && (
+              <div
+                className="absolute right-0 pointer-events-none select-none"
+                style={{ top: `${callLtpY - 18}px` }}
+              >
+                <div
+                  className="flex flex-col items-center justify-center rounded-sm text-white font-mono font-bold leading-tight px-2 py-[3px] shadow-lg"
+                  style={{ background: "#7c3aed", minWidth: "64px" }}
+                >
+                  <span className="text-[11px] tabular-nums tracking-tight">
+                    {fmtNum(callLtpRef.current)}
+                  </span>
+                  <span className={`text-[10px] tabular-nums ${barSecsLeft <= 10 ? "text-red-300" : "text-purple-200"}`}>
+                    {String(Math.floor(barSecsLeft / 60)).padStart(2, "0")}:{String(barSecsLeft % 60).padStart(2, "0")}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -599,6 +644,25 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
                 </div>
               );
             })}
+            {/* Put LTP price + bar countdown badge */}
+            {putLtpRef.current > 0 && putLtpY !== null && (
+              <div
+                className="absolute right-0 pointer-events-none select-none"
+                style={{ top: `${putLtpY - 18}px` }}
+              >
+                <div
+                  className="flex flex-col items-center justify-center rounded-sm text-white font-mono font-bold leading-tight px-2 py-[3px] shadow-lg"
+                  style={{ background: "#7c3aed", minWidth: "64px" }}
+                >
+                  <span className="text-[11px] tabular-nums tracking-tight">
+                    {fmtNum(putLtpRef.current)}
+                  </span>
+                  <span className={`text-[10px] tabular-nums ${barSecsLeft <= 10 ? "text-red-300" : "text-purple-200"}`}>
+                    {String(Math.floor(barSecsLeft / 60)).padStart(2, "0")}:{String(barSecsLeft % 60).padStart(2, "0")}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
