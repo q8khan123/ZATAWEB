@@ -529,7 +529,7 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
             <span className="text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded">TP: -{ceTpPct}%</span>
           </div>
         </div>
-        <div className="flex-1 min-h-[220px] relative">
+        <div className="flex-1 min-h-[340px] relative">
           <div ref={callContainerRef} className="w-full h-full" />
           {/* Call Bands Overlay */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
@@ -606,7 +606,7 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
             <span className="text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded">TP: -{peTpPct}%</span>
           </div>
         </div>
-        <div className="flex-1 min-h-[220px] relative">
+        <div className="flex-1 min-h-[340px] relative">
           <div ref={putContainerRef} className="w-full h-full" />
           {/* Put Bands Overlay */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">

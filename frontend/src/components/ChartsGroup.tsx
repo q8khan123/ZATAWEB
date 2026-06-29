@@ -142,12 +142,12 @@ export function ChartsGroup({ symbol }: { symbol: string }) {
       {/* Group Charts Body */}
       <div className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto">
         {/* Spot Price Chart */}
-        <div className="flex-1 min-h-[380px] xl:min-h-[420px]">
+        <div className="flex-1 min-h-[280px] xl:min-h-[320px]">
           <PriceChart symbol={symbol} timeframe={timeframe} />
         </div>
 
         {/* Premium CE / PE Charts */}
-        <div className="h-[280px] xl:h-[300px]">
+        <div className="h-[400px] xl:h-[420px]">
           <PremiumChart symbol={symbol} timeframe={timeframe} />
         </div>
       </div>
