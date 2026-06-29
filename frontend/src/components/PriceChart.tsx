@@ -38,6 +38,9 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
   const currentBucketOHLCRef = useRef<{ open: number; high: number; low: number; close: number } | null>(null);
 
   const [visibleBands, setVisibleBands] = useState<VisibleBand[]>([]);
+  const [lastPrice, setLastPrice] = useState<number | null>(null);
+  const [lastPriceY, setLastPriceY] = useState<number | null>(null);
+  const [barSecsLeft, setBarSecsLeft] = useState(0);
   
   const latestSnapRef = useRef<SymbolSnapshot | null>(null);
   const updateBandsPositionRef = useRef<() => void>(() => {});
@@ -81,11 +84,31 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
   useEffect(() => {
     latestSnapRef.current = snap || null;
     updateBandsPosition();
+    // update last price Y coordinate
+    if (snap && seriesRef.current) {
+      const lp = snap.spot;
+      setLastPrice(lp);
+      const y = seriesRef.current.priceToCoordinate(lp);
+      setLastPriceY(y !== null ? y : null);
+    }
   }, [snap]);
 
   useEffect(() => {
     updateBandsPositionRef.current = updateBandsPosition;
   });
+
+  // Bar close countdown ticker
+  useEffect(() => {
+    const TF_SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400 };
+    const tfSec = TF_SEC[timeframe] ?? 60;
+    const tick = () => {
+      const now = Math.floor(Date.now() / 1000);
+      setBarSecsLeft(tfSec - (now % tfSec));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [timeframe]);
 
   // Create chart once
   useEffect(() => {
@@ -343,6 +366,28 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
               </div>
             </div>
           ))}
+
+          {/* ── TradingView-style price + bar-close label on right edge ── */}
+          {lastPrice !== null && lastPriceY !== null && (
+            <div
+              className="absolute right-0 pointer-events-none select-none"
+              style={{ top: `${lastPriceY - 18}px` }}
+            >
+              <div
+                className="flex flex-col items-center justify-center rounded-sm text-white font-mono font-bold leading-tight px-2 py-[3px] shadow-lg"
+                style={{ background: "#7c3aed", minWidth: "72px" }}
+              >
+                <span className="text-[11px] tabular-nums tracking-tight">
+                  {fmtNum(lastPrice, 2)}
+                </span>
+                <span
+                  className={`text-[10px] tabular-nums ${barSecsLeft <= 10 ? "text-red-300" : "text-purple-200"}`}
+                >
+                  {String(Math.floor(barSecsLeft / 60)).padStart(2, "0")}:{String(barSecsLeft % 60).padStart(2, "0")}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
