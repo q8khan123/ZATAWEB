@@ -9,6 +9,8 @@ import {
   UTCTimestamp,
   createChart,
 } from "lightweight-charts";
+import { Group, Panel } from "react-resizable-panels";
+import { ResizeHandle } from "./ResizeHandle";
 import { api } from "../api/client";
 import { useStore } from "../store/useStore";
 import type { SymbolSnapshot } from "../types";
@@ -530,9 +532,9 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
   const putZone = snap?.stop_loss_zones.find((z) => z.side === "PUT_WRITER");
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
+    <Group orientation="horizontal" className="h-full w-full min-h-[300px]">
       {/* Call premium chart */}
-      <div className="flex flex-col h-full bg-base-900/40 rounded-xl p-2 border border-base-700/50 relative">
+      <Panel defaultSize={50} minSize={20} className="flex flex-col h-full bg-base-900/40 rounded-xl p-2 border border-base-700/50 relative mr-2">
         <div className="flex justify-between items-center mb-2 px-1 flex-wrap gap-1">
           <div className="text-[10px] uppercase font-bold text-slate-400">
             Call Option (CE) Premium {atmStrike ? `· ${atmStrike}` : ""}
@@ -606,10 +608,12 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
             )}
           </div>
         </div>
-      </div>
+      </Panel>
+
+      <ResizeHandle direction="horizontal" />
 
       {/* Put premium chart */}
-      <div className="flex flex-col h-full bg-base-900/40 rounded-xl p-2 border border-base-700/50 relative">
+      <Panel defaultSize={50} minSize={20} className="flex flex-col h-full bg-base-900/40 rounded-xl p-2 border border-base-700/50 relative ml-2">
         <div className="flex justify-between items-center mb-2 px-1 flex-wrap gap-1">
           <div className="text-[10px] uppercase font-bold text-slate-400">
             Put Option (PE) Premium {atmStrike ? `· ${atmStrike}` : ""}
@@ -683,7 +687,7 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </Panel>
+    </Group>
   );
 }

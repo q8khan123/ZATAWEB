@@ -1,5 +1,7 @@
 import { useLiveData } from "./hooks/useLiveData";
 import { useStore } from "./store/useStore";
+import { Group, Panel } from "react-resizable-panels";
+import { ResizeHandle } from "./components/ResizeHandle";
 import { Header } from "./components/Header";
 import { ChartsGroup } from "./components/ChartsGroup";
 import { Heatmap } from "./components/Heatmap";
@@ -50,9 +52,9 @@ export default function App() {
       <SqueezeAlarm />
 
       <main className="flex-1 px-3 sm:px-5 pb-6">
-        <div className="grid grid-cols-12 gap-4">
+        <Group orientation="horizontal" className="w-full h-full min-h-[800px]">
           {/* Left/main column */}
-          <div className="col-span-12 xl:col-span-8 flex flex-col gap-4">
+          <Panel defaultSize={67} minSize={40} className="flex flex-col gap-4 pr-2 overflow-y-auto">
             <ChartsGroup symbol={symbol} />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <CascadePanel symbol={symbol} />
@@ -60,10 +62,12 @@ export default function App() {
             </div>
             <PremiumVelocity symbol={symbol} />
             <MetricsPanel symbol={symbol} />
-          </div>
+          </Panel>
+
+          <ResizeHandle direction="horizontal" />
 
           {/* Right column */}
-          <div className="col-span-12 xl:col-span-4 flex flex-col gap-4">
+          <Panel defaultSize={33} minSize={20} className="flex flex-col gap-4 pl-2 overflow-y-auto">
             <div className="h-[420px]">
               <Heatmap symbol={symbol} />
             </div>
@@ -76,8 +80,8 @@ export default function App() {
             <div className="h-[280px]">
               <AlertsFeed />
             </div>
-          </div>
-        </div>
+          </Panel>
+        </Group>
 
         <footer className="mt-6 text-center text-[11px] text-slate-600">
           Writer Hunt Pro · Analytics/educational tool — not financial advice.

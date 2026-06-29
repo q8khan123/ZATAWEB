@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { PriceChart } from "./PriceChart";
 import { PremiumChart } from "./PremiumChart";
+import { Group, Panel } from "react-resizable-panels";
+import { ResizeHandle } from "./ResizeHandle";
 
 const TF_SECONDS: Record<string, number> = {
   "1m": 60,
@@ -140,16 +142,20 @@ export function ChartsGroup({ symbol }: { symbol: string }) {
       </div>
 
       {/* Group Charts Body */}
-      <div className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto">
-        {/* Spot Price Chart */}
-        <div className="flex-1 min-h-[280px] xl:min-h-[320px]">
-          <PriceChart symbol={symbol} timeframe={timeframe} />
-        </div>
+      <div className="flex-1 p-4 overflow-hidden">
+        <Group orientation="vertical" className="w-full h-full">
+          {/* Spot Price Chart */}
+          <Panel defaultSize={45} minSize={20} className="pb-2">
+            <PriceChart symbol={symbol} timeframe={timeframe} />
+          </Panel>
 
-        {/* Premium CE / PE Charts */}
-        <div className="h-[400px] xl:h-[420px]">
-          <PremiumChart symbol={symbol} timeframe={timeframe} />
-        </div>
+          <ResizeHandle direction="vertical" />
+
+          {/* Premium CE / PE Charts */}
+          <Panel defaultSize={55} minSize={20} className="pt-2">
+            <PremiumChart symbol={symbol} timeframe={timeframe} />
+          </Panel>
+        </Group>
       </div>
     </div>
   );
