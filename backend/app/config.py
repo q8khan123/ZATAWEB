@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     )
 
     # Pipeline tick cadence (seconds)
-    tick_interval: float = Field(default=1.0, alias="TICK_INTERVAL")
+    tick_interval: float = Field(default=0.2, alias="TICK_INTERVAL")
 
     @field_validator("indices", "cors_origins", mode="before")
     @classmethod

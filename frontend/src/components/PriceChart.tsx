@@ -43,6 +43,7 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
   const [barSecsLeft, setBarSecsLeft] = useState(0);
   
   const latestSnapRef = useRef<SymbolSnapshot | null>(null);
+  const prevOverlaysStrRef = useRef<string>("");
   const updateBandsPositionRef = useRef<() => void>(() => {});
 
   const updateBandsPosition = () => {
@@ -77,7 +78,10 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
         });
       }
     }
-    setVisibleBands(bands);
+    setVisibleBands(prev => {
+      if (prev.length === bands.length && prev.every((p, i) => p.y === bands[i].y && p.strike === bands[i].strike)) return prev;
+      return bands;
+    });
   };
 
   // Keep refs updated
@@ -269,6 +273,16 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
     series: ISeriesApi<"Candlestick">,
     snap: SymbolSnapshot
   ) {
+    const topWriters = (snap.writers || []).slice(0, 4);
+    const stateStr = JSON.stringify({
+      mp: snap.metrics.max_pain,
+      z: snap.stop_loss_zones.map(z => `${z.side}-${z.trigger_level}-${z.squeeze_pressure}`),
+      w: topWriters.map(w => `${w.side}-${w.strike}-${w.strength}`)
+    });
+    
+    if (prevOverlaysStrRef.current === stateStr) return;
+    prevOverlaysStrRef.current = stateStr;
+
     for (const pl of priceLinesRef.current) series.removePriceLine(pl);
     priceLinesRef.current = [];
 
@@ -298,7 +312,6 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
     }
 
     // Top 4 option-writing walls (strongest resistance/support strikes)
-    const topWriters = (snap.writers || []).slice(0, 4);
     for (const w of topWriters) {
       const isCall = w.side === "CALL_WRITER";
       priceLinesRef.current.push(

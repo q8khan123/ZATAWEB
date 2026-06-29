@@ -100,7 +100,10 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
       bands.push({ type: "TP", price: tpPrice, pct: tpPctVal, isCall: true, y: tpY });
     }
 
-    setCallBands(bands);
+    setCallBands(prev => {
+      if (prev.length === bands.length && prev.every((p, i) => p.y === bands[i].y && p.price === bands[i].price)) return prev;
+      return bands;
+    });
   };
 
   const updatePutBands = () => {
@@ -131,7 +134,10 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
       bands.push({ type: "TP", price: tpPrice, pct: tpPctVal, isCall: false, y: tpY });
     }
 
-    setPutBands(bands);
+    setPutBands(prev => {
+      if (prev.length === bands.length && prev.every((p, i) => p.y === bands[i].y && p.price === bands[i].price)) return prev;
+      return bands;
+    });
   };
 
   useEffect(() => {
@@ -461,48 +467,60 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
 
     if (side === "call") {
       // SL Line
-      if (callSlLineRef.current) series.removePriceLine(callSlLineRef.current);
-      callSlLineRef.current = series.createPriceLine({
-        price: slPrice,
-        color: "#ef4444", // Red for Stop Loss
-        lineWidth: 1,
-        lineStyle: LineStyle.Dotted,
-        axisLabelVisible: true,
-        title: `CE SL (+${slPctVal}%)`,
-      });
+      if (callSlLineRef.current) {
+        callSlLineRef.current.applyOptions({ price: slPrice, title: `CE SL (+${slPctVal}%)` });
+      } else {
+        callSlLineRef.current = series.createPriceLine({
+          price: slPrice,
+          color: "#ef4444", // Red for Stop Loss
+          lineWidth: 1,
+          lineStyle: LineStyle.Dotted,
+          axisLabelVisible: true,
+          title: `CE SL (+${slPctVal}%)`,
+        });
+      }
 
       // TP Line
-      if (callTpLineRef.current) series.removePriceLine(callTpLineRef.current);
-      callTpLineRef.current = series.createPriceLine({
-        price: tpPrice,
-        color: "#22c55e", // Green for Take Profit
-        lineWidth: 1,
-        lineStyle: LineStyle.Dotted,
-        axisLabelVisible: true,
-        title: `CE TP (-${tpPctVal}%)`,
-      });
+      if (callTpLineRef.current) {
+        callTpLineRef.current.applyOptions({ price: tpPrice, title: `CE TP (-${tpPctVal}%)` });
+      } else {
+        callTpLineRef.current = series.createPriceLine({
+          price: tpPrice,
+          color: "#22c55e", // Green for Take Profit
+          lineWidth: 1,
+          lineStyle: LineStyle.Dotted,
+          axisLabelVisible: true,
+          title: `CE TP (-${tpPctVal}%)`,
+        });
+      }
     } else {
       // SL Line
-      if (putSlLineRef.current) series.removePriceLine(putSlLineRef.current);
-      putSlLineRef.current = series.createPriceLine({
-        price: slPrice,
-        color: "#ef4444", // Red for Stop Loss
-        lineWidth: 1,
-        lineStyle: LineStyle.Dotted,
-        axisLabelVisible: true,
-        title: `PE SL (+${slPctVal}%)`,
-      });
+      if (putSlLineRef.current) {
+        putSlLineRef.current.applyOptions({ price: slPrice, title: `PE SL (+${slPctVal}%)` });
+      } else {
+        putSlLineRef.current = series.createPriceLine({
+          price: slPrice,
+          color: "#ef4444", // Red for Stop Loss
+          lineWidth: 1,
+          lineStyle: LineStyle.Dotted,
+          axisLabelVisible: true,
+          title: `PE SL (+${slPctVal}%)`,
+        });
+      }
 
       // TP Line
-      if (putTpLineRef.current) series.removePriceLine(putTpLineRef.current);
-      putTpLineRef.current = series.createPriceLine({
-        price: tpPrice,
-        color: "#22c55e", // Green for Take Profit
-        lineWidth: 1,
-        lineStyle: LineStyle.Dotted,
-        axisLabelVisible: true,
-        title: `PE TP (-${tpPctVal}%)`,
-      });
+      if (putTpLineRef.current) {
+        putTpLineRef.current.applyOptions({ price: tpPrice, title: `PE TP (-${tpPctVal}%)` });
+      } else {
+        putTpLineRef.current = series.createPriceLine({
+          price: tpPrice,
+          color: "#22c55e", // Green for Take Profit
+          lineWidth: 1,
+          lineStyle: LineStyle.Dotted,
+          axisLabelVisible: true,
+          title: `PE TP (-${tpPctVal}%)`,
+        });
+      }
     }
   }
 
