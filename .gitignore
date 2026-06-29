@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Production / Build
+dist/
+build/
+out/
+
+# Local configuration
+.env
+.env.local
+.env.*.local
+
+# Backups and temporary files
+backups/
+*.zip
+*.tar.gz
+*.bak
+
+# IDE / System
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Agent system folders
+.system_generated/
+.agents/
+.gemini/
