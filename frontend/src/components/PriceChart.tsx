@@ -383,7 +383,7 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
           {/* ── TradingView-style price + bar-close label on right edge ── */}
           {lastPrice !== null && lastPriceY !== null && (
             <div
-              className="absolute right-0 pointer-events-none select-none"
+              className="absolute right-0 pointer-events-none select-none transition-all duration-150 ease-out"
               style={{ top: `${lastPriceY - 18}px` }}
             >
               <div

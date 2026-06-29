@@ -588,7 +588,7 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
             {/* Call LTP price + bar countdown badge */}
             {callLtpRef.current > 0 && callLtpY !== null && (
               <div
-                className="absolute right-0 pointer-events-none select-none"
+                className="absolute right-0 pointer-events-none select-none transition-all duration-150 ease-out"
                 style={{ top: `${callLtpY - 18}px` }}
               >
                 <div
@@ -665,7 +665,7 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
             {/* Put LTP price + bar countdown badge */}
             {putLtpRef.current > 0 && putLtpY !== null && (
               <div
-                className="absolute right-0 pointer-events-none select-none"
+                className="absolute right-0 pointer-events-none select-none transition-all duration-150 ease-out"
                 style={{ top: `${putLtpY - 18}px` }}
               >
                 <div
