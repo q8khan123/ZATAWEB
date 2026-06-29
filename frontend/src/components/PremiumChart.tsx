@@ -13,7 +13,6 @@ import { Group, Panel } from "react-resizable-panels";
 import { ResizeHandle } from "./ResizeHandle";
 import { api } from "../api/client";
 import { useStore } from "../store/useStore";
-import type { SymbolSnapshot } from "../types";
 import { fmtNum, fmtCompact } from "../utils/format";
 
 interface PremiumBand {
@@ -40,6 +39,8 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
   const putTpLineRef = useRef<IPriceLine | null>(null);
 
   const [atmStrike, setAtmStrike] = useState<number | null>(null);
+  
+  const snap = useStore((s) => s.snapshots[symbol]);
 
   // Auto-calculated SL/TP percentages for display
   const [ceSlPct, setCeSlPct] = useState<number>(35);
@@ -382,34 +383,34 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
     };
   }, [symbol, timeframe]);
 
-  // Live WebSocket updates
+  // Live updates
   useEffect(() => {
-    const unsub = useStore.subscribe((state) => {
-      const snap = state.snapshots[symbol] as SymbolSnapshot | undefined;
-      if (!snap || !callSeriesRef.current || !putSeriesRef.current) return;
+    if (!snap) return;
+    if (!callSeriesRef.current || !putSeriesRef.current) return;
 
-      const pv = snap.premium_velocity;
-      const t = Math.floor(pv.timestamp);
+    const tf_seconds = {
+      "1m": 60,
+      "5m": 300,
+      "15m": 900,
+      "1h": 3600,
+      "4h": 14400,
+    }[timeframe] || 60;
 
-      const tf_seconds = {
-        "1m": 60,
-        "5m": 300,
-        "15m": 900,
-        "1h": 3600,
-        "4h": 14400,
-      }[timeframe] || 60;
+    const now = Math.floor(Date.now() / 1000);
+    const bucket_time = now - (now % tf_seconds);
 
-      const bucket_time = t - (t % tf_seconds);
+    const callLtp = snap.premium_velocity.call_premium;
+    const putLtp = snap.premium_velocity.put_premium;
 
-      // Update Call Candle
-      const callLtp = pv.call_premium;
-      if (callLtp > 0) {
-        callLtpRef.current = callLtp;
+    callLtpRef.current = callLtp;
+    putLtpRef.current = putLtp;
+
+    try {
+      if (callSeriesRef.current) {
         if (bucket_time > callBucketRef.current) {
           callBucketRef.current = bucket_time;
           callBucketOHLCRef.current = { open: callLtp, high: callLtp, low: callLtp, close: callLtp };
           callSeriesRef.current.update({ time: bucket_time as UTCTimestamp, open: callLtp, high: callLtp, low: callLtp, close: callLtp });
-          callLastTimeRef.current = bucket_time;
         } else if (callBucketOHLCRef.current) {
           const current = callBucketOHLCRef.current;
           current.high = Math.max(current.high, callLtp);
@@ -420,15 +421,11 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
         drawLines("call", callLtp, callSlRatioRef.current, callTpRatioRef.current);
       }
 
-      // Update Put Candle
-      const putLtp = pv.put_premium;
-      if (putLtp > 0) {
-        putLtpRef.current = putLtp;
+      if (putSeriesRef.current) {
         if (bucket_time > putBucketRef.current) {
           putBucketRef.current = bucket_time;
           putBucketOHLCRef.current = { open: putLtp, high: putLtp, low: putLtp, close: putLtp };
           putSeriesRef.current.update({ time: bucket_time as UTCTimestamp, open: putLtp, high: putLtp, low: putLtp, close: putLtp });
-          putLastTimeRef.current = bucket_time;
         } else if (putBucketOHLCRef.current) {
           const current = putBucketOHLCRef.current;
           current.high = Math.max(current.high, putLtp);
@@ -451,10 +448,10 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
         const y = putSeriesRef.current.priceToCoordinate(putLtpRef.current);
         setPutLtpY(y !== null ? y : null);
       }
-    });
-
-    return unsub;
-  }, [symbol, timeframe]);
+    } catch (err) {
+      console.warn("Premium chart update error", err);
+    }
+  }, [snap, timeframe]);
 
   // Helper to draw stop-loss and take-profit lines dynamically
   function drawLines(side: "call" | "put", currentPrice: number, slRatio: number, tpRatio: number) {
@@ -526,7 +523,6 @@ export function PremiumChart({ symbol, timeframe }: { symbol: string; timeframe:
     }
   }
 
-  const snap = useStore((s) => s.snapshots[symbol]);
 
   const callZone = snap?.stop_loss_zones.find((z) => z.side === "CALL_WRITER");
   const putZone = snap?.stop_loss_zones.find((z) => z.side === "PUT_WRITER");

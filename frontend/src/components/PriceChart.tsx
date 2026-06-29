@@ -233,23 +233,22 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
 
   // Live updates: candle + overlays
   useEffect(() => {
-    const unsub = useStore.subscribe((state) => {
-      const snap = state.snapshots[symbol] as SymbolSnapshot | undefined;
-      const series = seriesRef.current;
-      if (!snap || !series) return;
+    const series = seriesRef.current;
+    if (!snap || !series) return;
 
-      const c = snap.candle;
-      if (c) {
-        const tf_seconds = {
-          "1m": 60,
-          "5m": 300,
-          "15m": 900,
-          "1h": 3600,
-          "4h": 14400,
-        }[timeframe] || 60;
-        
-        const bucket_time = c.time - (c.time % tf_seconds);
-        
+    const c = snap.candle;
+    if (c) {
+      const tf_seconds = {
+        "1m": 60,
+        "5m": 300,
+        "15m": 900,
+        "1h": 3600,
+        "4h": 14400,
+      }[timeframe] || 60;
+      
+      const bucket_time = c.time - (c.time % tf_seconds);
+      
+      try {
         if (bucket_time > currentBucketRef.current) {
           currentBucketRef.current = bucket_time;
           currentBucketOHLCRef.current = { open: c.open, high: c.high, low: c.low, close: c.close };
@@ -262,12 +261,13 @@ export function PriceChart({ symbol, timeframe }: { symbol: string; timeframe: s
           current.close = c.close;
           series.update({ time: bucket_time as UTCTimestamp, open: current.open, high: current.high, low: current.low, close: current.close });
         }
+      } catch (err) {
+        console.warn("Chart update error:", err);
       }
-      drawOverlays(series, snap);
-      updateBandsPosition();
-    });
-    return unsub;
-  }, [symbol, timeframe]);
+    }
+    drawOverlays(series, snap);
+    updateBandsPosition();
+  }, [snap, timeframe]);
 
   function drawOverlays(
     series: ISeriesApi<"Candlestick">,
