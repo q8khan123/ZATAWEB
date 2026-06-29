@@ -1,6 +1,64 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { PriceChart } from "./PriceChart";
 import { PremiumChart } from "./PremiumChart";
+
+const TF_SECONDS: Record<string, number> = {
+  "1m": 60,
+  "5m": 300,
+  "15m": 900,
+  "1h": 3600,
+  "4h": 14400,
+};
+
+function BarCloseCountdown({ timeframe }: { timeframe: string }) {
+  const [secsLeft, setSecsLeft] = useState(0);
+
+  useEffect(() => {
+    const tfSec = TF_SECONDS[timeframe] ?? 60;
+    const tick = () => {
+      const now = Math.floor(Date.now() / 1000);
+      const remaining = tfSec - (now % tfSec);
+      setSecsLeft(remaining);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [timeframe]);
+
+  const tfSec = TF_SECONDS[timeframe] ?? 60;
+  const pct = ((tfSec - secsLeft) / tfSec) * 100;
+  const urgent = secsLeft <= 10;
+  const m = Math.floor(secsLeft / 60);
+  const s = secsLeft % 60;
+  const display = m > 0 ? `${m}:${String(s).padStart(2, "0")}` : `${s}s`;
+
+  return (
+    <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-base-700/60 border border-base-600">
+      <span className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">BAR</span>
+      {/* Mini arc progress ring */}
+      <svg width="18" height="18" className="-rotate-90">
+        <circle cx="9" cy="9" r="7" fill="none" stroke="#1e2638" strokeWidth="2.5" />
+        <circle
+          cx="9" cy="9" r="7"
+          fill="none"
+          stroke={urgent ? "#ef4444" : "#38bdf8"}
+          strokeWidth="2.5"
+          strokeDasharray={`${2 * Math.PI * 7}`}
+          strokeDashoffset={`${2 * Math.PI * 7 * (1 - pct / 100)}`}
+          strokeLinecap="round"
+          className="transition-all duration-1000"
+        />
+      </svg>
+      <span
+        className={`font-mono text-[12px] font-bold tabular-nums ${
+          urgent ? "text-red-400 animate-pulse" : "text-slate-200"
+        }`}
+      >
+        {display}
+      </span>
+    </div>
+  );
+}
 
 export function ChartsGroup({ symbol }: { symbol: string }) {
   const [timeframe, setTimeframe] = useState<string>("1m");
@@ -52,6 +110,9 @@ export function ChartsGroup({ symbol }: { symbol: string }) {
               </button>
             ))}
           </div>
+
+          {/* Bar close countdown */}
+          <BarCloseCountdown timeframe={timeframe} />
         </div>
 
         {/* Group Controls */}
