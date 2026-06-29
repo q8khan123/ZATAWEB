@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useStore } from "../store/useStore";
 import { requestNotificationPermission } from "../utils/notify";
 import { SymbolTabs } from "./SymbolTabs";
@@ -7,6 +8,99 @@ const connStyles: Record<string, string> = {
   connecting: "bg-accent-gold/20 text-accent-gold animate-pulseglow",
   disconnected: "bg-accent-call/20 text-accent-call",
 };
+
+// NSE/BSE market hours in IST: 09:15 – 15:30
+const MARKET_OPEN_H = 9, MARKET_OPEN_M = 15;
+const MARKET_CLOSE_H = 15, MARKET_CLOSE_M = 30;
+
+function getISTNow() {
+  // IST = UTC + 5:30
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60_000;
+  return new Date(utcMs + 5.5 * 3600_000);
+}
+
+function MarketClock() {
+  const [now, setNow] = useState(getISTNow);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(getISTNow()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const h = now.getHours();
+  const m = now.getMinutes();
+  const s = now.getSeconds();
+  const day = now.getDay(); // 0=Sun, 6=Sat
+  const isWeekend = day === 0 || day === 6;
+
+  const totalMinNow = h * 60 + m;
+  const openMin = MARKET_OPEN_H * 60 + MARKET_OPEN_M;
+  const closeMin = MARKET_CLOSE_H * 60 + MARKET_CLOSE_M;
+  const isOpen = !isWeekend && totalMinNow >= openMin && totalMinNow < closeMin;
+  const isPreOpen = !isWeekend && totalMinNow >= openMin - 15 && totalMinNow < openMin;
+
+  // Countdown seconds
+  let countdownSec = 0;
+  let countdownLabel = "";
+  if (isOpen) {
+    countdownSec = (closeMin - totalMinNow) * 60 - s;
+    countdownLabel = "CLOSE IN";
+  } else if (isPreOpen) {
+    countdownSec = (openMin - totalMinNow) * 60 - s;
+    countdownLabel = "OPENS IN";
+  } else if (!isWeekend && totalMinNow < openMin) {
+    countdownSec = (openMin - totalMinNow) * 60 - s;
+    countdownLabel = "OPENS IN";
+  }
+
+  const cdH = Math.floor(countdownSec / 3600);
+  const cdM = Math.floor((countdownSec % 3600) / 60);
+  const cdS = countdownSec % 60;
+  const countdown = countdownSec > 0
+    ? cdH > 0
+      ? `${cdH}h ${String(cdM).padStart(2, "0")}m`
+      : `${String(cdM).padStart(2, "0")}:${String(cdS).padStart(2, "0")}`
+    : "";
+
+  const timeStr = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+  const statusColor = isOpen ? "#10b981" : isPreOpen ? "#f59e0b" : "#ef4444";
+  const statusLabel = isWeekend ? "HOLIDAY" : isOpen ? "LIVE" : isPreOpen ? "PRE-OPEN" : "CLOSED";
+  const urgentClose = isOpen && countdownSec < 1800; // last 30 min
+
+  return (
+    <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg border border-slate-700/60 bg-slate-800/50">
+      {/* Status dot + label */}
+      <span
+        className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${urgentClose ? "animate-pulse" : ""}`}
+        style={{ color: statusColor }}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+        {statusLabel}
+      </span>
+
+      {/* Divider */}
+      <span className="text-slate-700">|</span>
+
+      {/* IST clock */}
+      <span className="font-mono text-[12px] text-slate-300 tabular-nums">{timeStr}</span>
+
+      {/* Countdown */}
+      {countdown && (
+        <>
+          <span className="text-slate-700">|</span>
+          <span className="text-[10px] text-slate-500">{countdownLabel}</span>
+          <span
+            className={`font-mono text-[13px] font-bold tabular-nums ${urgentClose ? "text-red-400" : "text-slate-200"}`}
+          >
+            {countdown}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function Header() {
   const connection = useStore((s) => s.connection);
@@ -46,6 +140,9 @@ export function Header() {
 
       {/* Render compact Symbol Tabs inline inside the header row */}
       <SymbolTabs />
+
+      {/* Market clock + countdown */}
+      <MarketClock />
 
       <div className="flex items-center gap-2 sm:gap-3">
         <span className="hidden sm:inline-flex badge bg-base-600 text-slate-300 items-center gap-1.5">
